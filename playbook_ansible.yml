@@ -1,0 +1,74 @@
+---
+- name: Configurar servidor com Docker e subir WordPress
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Atualizar lista de pacotes (update)
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Atualizar o sistema operacional (upgrade)
+      ansible.builtin.apt:
+        upgrade: dist
+
+    - name: Instalar dependências
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+        state: present
+
+    - name: Criar diretório das chaves APT
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Baixar chave GPG do Docker
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/debian/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Adicionar repositório oficial do Docker
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable"
+        state: present
+        filename: docker
+
+    - name: Instalar Docker e Docker Compose
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Garantir que o Docker está ativo
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Criar diretório da aplicação
+      ansible.builtin.file:
+        path: /opt/wordpress
+        state: directory
+        mode: "0755"
+
+    - name: Inserir o docker-compose.yml
+      ansible.builtin.copy:
+        src: /vagrant/docker-compose.yml
+        dest: /opt/wordpress/docker-compose.yml
+        remote_src: true
+        mode: "0644"
+
+    - name: Executar o Docker Compose
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: /opt/wordpress
