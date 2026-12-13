@@ -49,6 +49,12 @@
         state: present
         update_cache: true
 
+    - name: Adicionar o usuário vagrant ao grupo docker
+      ansible.builtin.user:
+        name: vagrant
+        groups: docker
+        append: true
+
     - name: Garantir que o Docker está ativo
       ansible.builtin.service:
         name: docker
